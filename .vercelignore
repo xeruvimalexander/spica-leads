@@ -1,0 +1,13 @@
+# Allowlist: в деплой уходят только перечисленные файлы/папки.
+# Всё остальное (секреты *.local, .env*, scripts/, supabase/, docs/) не загружается.
+/*
+!/app
+!/components
+!/lib
+!/public
+!/proxy.ts
+!/package.json
+!/package-lock.json
+!/next.config.ts
+!/tsconfig.json
+!/vercel.json
