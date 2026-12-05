@@ -1,0 +1,60 @@
+import { z } from "zod";
+
+// Общие правила заявки: используются и в браузере (форма), и на сервере (API).
+// Здесь не должно быть ничего серверного (env, секреты).
+
+export const LEAD_STATUSES = ["new", "in_progress", "closed"] as const;
+export type LeadStatus = (typeof LEAD_STATUSES)[number];
+
+export const STATUS_LABELS: Record<LeadStatus, string> = {
+  new: "Новая",
+  in_progress: "В работе",
+  closed: "Закрыта",
+};
+
+export function isLeadStatus(value: unknown): value is LeadStatus {
+  return typeof value === "string" && (LEAD_STATUSES as readonly string[]).includes(value);
+}
+
+export function normalizePhone(raw: string): string {
+  return raw.replace(/[\s\-().]/g, "");
+}
+
+const PHONE_RE = /^\+?\d{7,15}$/;
+
+export const leadInputSchema = z.object({
+  name: z
+    .string({ error: "Укажите имя" })
+    .trim()
+    .min(2, "Имя — минимум 2 символа")
+    .max(80, "Имя — не длиннее 80 символов")
+    .regex(/\p{L}/u, "Имя должно содержать буквы"),
+  phone: z
+    .string({ error: "Укажите телефон" })
+    .transform(normalizePhone)
+    .pipe(z.string().regex(PHONE_RE, "Телефон: от 7 до 15 цифр, можно с + в начале")),
+  comment: z
+    .string({ error: "Опишите, что случилось с велосипедом" })
+    .trim()
+    .min(3, "Комментарий — минимум 3 символа")
+    .max(1000, "Комментарий — не длиннее 1000 символов"),
+});
+
+export type LeadInput = z.output<typeof leadInputSchema>;
+export type LeadField = keyof LeadInput;
+export type LeadErrors = Partial<Record<LeadField, string>>;
+
+export function validateLead(
+  input: unknown,
+): { ok: true; data: LeadInput } | { ok: false; errors: LeadErrors } {
+  const source = typeof input === "object" && input !== null ? input : {};
+  const parsed = leadInputSchema.safeParse(source);
+  if (parsed.success) return { ok: true, data: parsed.data };
+
+  const errors: LeadErrors = {};
+  for (const issue of parsed.error.issues) {
+    const field = issue.path[0] as LeadField;
+    if (!errors[field]) errors[field] = issue.message;
+  }
+  return { ok: false, errors };
+}

@@ -1,0 +1,66 @@
+import { describe, expect, it } from "vitest";
+import { isLeadStatus, normalizePhone, STATUS_LABELS, validateLead } from "@/lib/leads";
+
+const valid = { name: "Иван", phone: "+373 69 123 456", comment: "Скрипит цепь" };
+
+describe("normalizePhone", () => {
+  it("убирает пробелы, скобки, дефисы и точки, оставляя +", () => {
+    expect(normalizePhone("+373 (69) 123-45-67")).toBe("+373691234567");
+    expect(normalizePhone(" 069.123.456 ")).toBe("069123456");
+  });
+});
+
+describe("validateLead", () => {
+  it("принимает корректную заявку и нормализует телефон", () => {
+    const r = validateLead(valid);
+    expect(r).toEqual({ ok: true, data: { name: "Иван", phone: "+37369123456", comment: "Скрипит цепь" } });
+  });
+
+  it("обрезает пробелы по краям имени и комментария", () => {
+    const r = validateLead({ ...valid, name: "  Иван  ", comment: "  Скрипит цепь " });
+    expect(r.ok && r.data.name).toBe("Иван");
+    expect(r.ok && r.data.comment).toBe("Скрипит цепь");
+  });
+
+  it.each([
+    ["пустое имя", { name: " " }, "name"],
+    ["имя без букв", { name: "12" }, "name"],
+    ["имя длиннее 80", { name: "А".repeat(81) }, "name"],
+    ["телефон с буквами", { phone: "abc" }, "phone"],
+    ["короткий телефон", { phone: "123" }, "phone"],
+    ["телефон длиннее 15 цифр", { phone: "+1234567890123456" }, "phone"],
+    ["пустой комментарий", { comment: "" }, "comment"],
+    ["комментарий короче 3", { comment: "ok" }, "comment"],
+    ["комментарий длиннее 1000", { comment: "я".repeat(1001) }, "comment"],
+  ])("отклоняет: %s", (_title, patch, field) => {
+    const r = validateLead({ ...valid, ...patch });
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(Object.keys(r.errors)).toEqual([field]);
+  });
+
+  it("отклоняет не-объект и отсутствующие поля, называя все три поля", () => {
+    const r = validateLead(null);
+    expect(r.ok).toBe(false);
+    const r2 = validateLead({});
+    expect(r2.ok).toBe(false);
+    if (!r2.ok) expect(Object.keys(r2.errors).sort()).toEqual(["comment", "name", "phone"]);
+  });
+
+  it("принимает ровно граничные длины", () => {
+    expect(validateLead({ ...valid, name: "Ян" }).ok).toBe(true);
+    expect(validateLead({ ...valid, comment: "abc" }).ok).toBe(true);
+    expect(validateLead({ ...valid, comment: "я".repeat(1000) }).ok).toBe(true);
+    expect(validateLead({ ...valid, phone: "1234567" }).ok).toBe(true);
+  });
+});
+
+describe("статусы", () => {
+  it("три статуса с русскими подписями", () => {
+    expect(STATUS_LABELS).toEqual({ new: "Новая", in_progress: "В работе", closed: "Закрыта" });
+  });
+  it("isLeadStatus различает допустимые значения", () => {
+    expect(isLeadStatus("in_progress")).toBe(true);
+    expect(isLeadStatus("deleted")).toBe(false);
+    expect(isLeadStatus(undefined)).toBe(false);
+  });
+});
