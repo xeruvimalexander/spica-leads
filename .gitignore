@@ -1,0 +1,22 @@
+# secrets — never commit
+.secrets.local
+.admin-credentials.local
+.env*
+!.env.example
+
+# deps / build
+node_modules/
+.next/
+out/
+build/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+
+# vercel
+.vercel
+
+# misc
+.DS_Store
+Thumbs.db
+npm-debug.log*
