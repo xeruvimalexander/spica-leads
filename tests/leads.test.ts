@@ -26,6 +26,11 @@ describe("normalizePhone", () => {
     expect(normalizePhone("+373 (69) 123-45-67")).toBe("+373691234567");
     expect(normalizePhone(" 069.123.456 ")).toBe("069123456");
   });
+
+  it("убирает невидимые символы из контактов iPhone и неразрывные дефисы", () => {
+    expect(normalizePhone("‪+373 69 123 456‬")).toBe("+37369123456");
+    expect(normalizePhone("+373‑69‑123‑456")).toBe("+37369123456");
+  });
 });
 
 describe("validateLead", () => {
@@ -73,6 +78,12 @@ describe("validateLead", () => {
         phone: "Укажите телефон",
         comment: "Опишите, что случилось с велосипедом",
       });
+  });
+
+  it("считает длину в символах, как Postgres char_length (эмодзи = 1 символ)", () => {
+    expect(validateLead({ ...valid, comment: "👍👍" }).ok).toBe(false);
+    expect(validateLead({ ...valid, comment: "👍👍👍" }).ok).toBe(true);
+    expect(validateLead({ ...valid, name: "Я😀".repeat(40) }).ok).toBe(true);
   });
 
   it("принимает ровно граничные длины", () => {

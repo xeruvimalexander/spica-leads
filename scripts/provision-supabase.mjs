@@ -31,8 +31,11 @@ async function api(method, path, body) {
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-const orgs = await api("GET", "/organizations");
-if (!orgs.length) throw new Error("В аккаунте Supabase нет организаций — создайте одну в дашборде.");
+let orgs = await api("GET", "/organizations");
+if (!orgs.length) {
+  console.log("в аккаунте нет организаций — создаю «spica» (бесплатный план)");
+  orgs = [await api("POST", "/organizations", { name: "spica" })];
+}
 console.log(`организаций: ${orgs.length}, используем: ${orgs[0].name}`);
 
 const projects = await api("GET", "/projects");

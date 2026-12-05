@@ -17,7 +17,8 @@ export function isLeadStatus(value: unknown): value is LeadStatus {
 }
 
 export function normalizePhone(raw: string): string {
-  return raw.replace(/[\s\-().]/g, "");
+  // \p{Cf} — невидимые символы направления текста (их добавляют контакты iPhone), \p{Pd} — любые дефисы и тире.
+  return raw.replace(/[\s\p{Cf}\p{Pd}().]/gu, "");
 }
 
 const PHONE_RE = /^\+?\d{7,15}$/;
