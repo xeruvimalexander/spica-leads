@@ -64,6 +64,17 @@ describe("validateLead", () => {
     if (!r2.ok) expect(Object.keys(r2.errors).sort()).toEqual(["comment", "name", "phone"]);
   });
 
+  it("для пустых полей просит заполнить, а не говорит про длину", () => {
+    const r = validateLead({ name: "  ", phone: "", comment: " " });
+    expect(r.ok).toBe(false);
+    if (!r.ok)
+      expect(r.errors).toEqual({
+        name: "Укажите имя",
+        phone: "Укажите телефон",
+        comment: "Опишите, что случилось с велосипедом",
+      });
+  });
+
   it("принимает ровно граничные длины", () => {
     expect(validateLead({ ...valid, name: "Ян" }).ok).toBe(true);
     expect(validateLead({ ...valid, comment: "abc" }).ok).toBe(true);
