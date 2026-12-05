@@ -1,5 +1,23 @@
 import { describe, expect, it } from "vitest";
-import { isLeadStatus, normalizePhone, STATUS_LABELS, validateLead } from "@/lib/leads";
+import { isLeadStatus, isUuid, normalizePhone, parseStatusFilter, STATUS_LABELS, validateLead } from "@/lib/leads";
+
+describe("parseStatusFilter", () => {
+  it("возвращает статус из ?status= или null для «все»", () => {
+    expect(parseStatusFilter("closed")).toBe("closed");
+    expect(parseStatusFilter(undefined)).toBeNull();
+    expect(parseStatusFilter("all")).toBeNull();
+    expect(parseStatusFilter(["new", "closed"])).toBe("new");
+    expect(parseStatusFilter("'; drop table")).toBeNull();
+  });
+});
+
+describe("isUuid", () => {
+  it("принимает только uuid", () => {
+    expect(isUuid("0b6f8a3e-6a1f-4f0e-9a51-1d2b3c4d5e6f")).toBe(true);
+    expect(isUuid("0b6f8a3e")).toBe(false);
+    expect(isUuid(null)).toBe(false);
+  });
+});
 
 const valid = { name: "Иван", phone: "+373 69 123 456", comment: "Скрипит цепь" };
 

@@ -58,3 +58,15 @@ export function validateLead(
   }
   return { ok: false, errors };
 }
+
+/** Значение ?status= из адреса → статус для фильтра или null («все»). */
+export function parseStatusFilter(value: string | string[] | undefined): LeadStatus | null {
+  const first = Array.isArray(value) ? value[0] : value;
+  return isLeadStatus(first) ? first : null;
+}
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function isUuid(value: unknown): value is string {
+  return typeof value === "string" && UUID_RE.test(value);
+}
