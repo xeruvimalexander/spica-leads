@@ -55,8 +55,9 @@ try {
 
 // 3. Переменные окружения (значения из .env.local, тип sensitive — их не прочитать из дашборда)
 const env = readEnvFile(".env.local");
-for (const key of ENV_KEYS) need(`${key} в .env.local`, env[key]);
-for (const key of ENV_KEYS) {
+const OPTIONAL = new Set(["TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID"]);
+for (const key of ENV_KEYS) if (!OPTIONAL.has(key)) need(`${key} в .env.local`, env[key]);
+for (const key of ENV_KEYS.filter((k) => env[k])) {
   await api("POST", `/v10/projects/${project.id}/env?upsert=true`, {
     key,
     value: env[key],
@@ -64,7 +65,7 @@ for (const key of ENV_KEYS) {
     target: ["production"],
   });
 }
-console.log(`переменные окружения (production, sensitive): ${ENV_KEYS.join(", ")}`);
+console.log(`переменные окружения (production, sensitive): ${ENV_KEYS.filter((k) => env[k]).join(", ")}`);
 
 // 4. Файлы из белого списка
 function walk(dir) {
