@@ -1,14 +1,8 @@
+import { SERVICES } from "@/lib/services";
 import Link from "next/link";
 import { LeadForm } from "@/components/LeadForm";
 
-const PRICES: { work: string; price: string }[] = [
-  { work: "Заклеить или заменить камеру", price: "от 60 лей" },
-  { work: "Отрегулировать тормоза", price: "от 100 лей" },
-  { work: "Настроить переключатели", price: "от 120 лей" },
-  { work: "Заменить цепь", price: "от 90 лей" },
-  { work: "Выправить восьмёрку колеса", price: "от 150 лей" },
-  { work: "Полное ТО перед сезоном", price: "от 450 лей" },
-];
+const PRICES = SERVICES;
 
 const FACTS = [
   { title: "Диагностика бесплатно", text: "Посмотрим велосипед и скажем цену до начала работы." },

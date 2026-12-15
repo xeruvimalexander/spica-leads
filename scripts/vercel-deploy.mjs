@@ -1,6 +1,6 @@
 // Создаёт проект Vercel, кладёт переменные окружения (Sensitive) и деплоит в production через REST API.
 // Загружаются ТОЛЬКО файлы из белого списка — секреты (*.local, .env*) физически не могут попасть в деплой.
-// Запуск: node --env-file=.secrets.local scripts/vercel-deploy.mjs
+// Запуск: node --env-file=%USERPROFILE%\.spica\secrets.local scripts/vercel-deploy.mjs
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
@@ -16,6 +16,10 @@ const ENV_KEYS = [
   "TELEGRAM_BOT_TOKEN",
   "TELEGRAM_CHAT_ID",
   "RATE_LIMIT_SALT",
+  "ANTHROPIC_API_KEY",
+  "GEMINI_API_KEY",
+  "GEMINI_IMAGE_MODEL",
+  "CLAUDE_OCR_MODEL",
 ];
 const ALLOW_DIRS = ["app", "components", "lib", "public"];
 const ALLOW_FILES = ["proxy.ts", "package.json", "package-lock.json", "next.config.ts", "tsconfig.json", "vercel.json"];
@@ -54,8 +58,10 @@ try {
 }
 
 // 3. Переменные окружения (значения из .env.local, тип sensitive — их не прочитать из дашборда)
-const env = readEnvFile(".env.local");
-const OPTIONAL = new Set(["TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID"]);
+// Ключи ИИ-провайдеров лежат в файле секретов вне проекта (передаётся через --env-file), остальное — в .env.local.
+const local = readEnvFile(".env.local");
+const env = Object.fromEntries(ENV_KEYS.map((k) => [k, local[k] || process.env[k] || ""]));
+const OPTIONAL = new Set(["TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID", "ANTHROPIC_API_KEY", "GEMINI_API_KEY", "GEMINI_IMAGE_MODEL", "CLAUDE_OCR_MODEL"]);
 for (const key of ENV_KEYS) if (!OPTIONAL.has(key)) need(`${key} в .env.local`, env[key]);
 for (const key of ENV_KEYS.filter((k) => env[k])) {
   await api("POST", `/v10/projects/${project.id}/env?upsert=true`, {

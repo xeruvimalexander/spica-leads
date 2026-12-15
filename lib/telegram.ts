@@ -1,6 +1,6 @@
 import "server-only";
 import { formatLeadTime } from "@/lib/format";
-import { STATUS_LABELS } from "@/lib/leads";
+import { SOURCE_LABELS, STAGE_LABELS, type Source } from "@/lib/crm";
 
 export function escapeHtml(value: string): string {
   return value
@@ -18,16 +18,17 @@ type LeadForMessage = {
   created_at: string;
 };
 
-export function buildLeadMessage(lead: LeadForMessage, siteUrl?: string): string {
+export function buildLeadMessage(lead: LeadForMessage, siteUrl?: string, source: Source = "site"): string {
   const lines = [
     "🚲 <b>Новая заявка — «Спица»</b>",
     "",
     `<b>Имя:</b> ${escapeHtml(lead.name)}`,
     `<b>Телефон:</b> ${escapeHtml(lead.phone)}`,
-    `<b>Комментарий:</b> ${escapeHtml(lead.comment)}`,
+    ...(lead.comment ? [`<b>Комментарий:</b> ${escapeHtml(lead.comment)}`] : []),
     "",
     `<b>Время:</b> ${formatLeadTime(lead.created_at)}`,
-    `<b>Статус:</b> ${STATUS_LABELS.new}`,
+    `<b>Источник:</b> ${SOURCE_LABELS[source]}`,
+    `<b>Этап:</b> ${STAGE_LABELS.new}`,
   ];
   // Ссылку добавляем только на https-адрес из env, никогда из заголовков запроса.
   if (siteUrl && siteUrl.startsWith("https://")) {

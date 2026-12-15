@@ -101,3 +101,11 @@ describe("sendTelegramMessage", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });
+
+describe("buildLeadMessage — источник", () => {
+  it("по умолчанию «Сайт», для Mini App — «Telegram»", () => {
+    expect(buildLeadMessage(lead)).toContain("<b>Источник:</b> Сайт");
+    expect(buildLeadMessage(lead, undefined, "telegram")).toContain("<b>Источник:</b> Telegram");
+    expect(buildLeadMessage(lead)).toContain("<b>Этап:</b> Новая");
+  });
+});

@@ -1,106 +1,53 @@
 import Link from "next/link";
 import { AdminHeader } from "@/components/admin/AdminHeader";
-import { StatusBadge } from "@/components/admin/StatusBadge";
+import { Board, type BoardLead } from "@/components/admin/Board";
 import { requireAdmin } from "@/lib/auth";
+import { type Source, type Stage } from "@/lib/crm";
 import { formatLeadTime } from "@/lib/format";
-import { parseStatusFilter, type LeadStatus } from "@/lib/leads";
 
-type LeadRow = {
-  id: string;
-  created_at: string;
-  name: string;
-  phone: string;
-  comment: string;
-  status: LeadStatus;
-};
+type Row = { id: string; created_at: string; name: string; phone: string; source: Source; stage: Stage };
 
-const TABS: { status: LeadStatus | null; label: string }[] = [
-  { status: null, label: "Все" },
-  { status: "new", label: "Новые" },
-  { status: "in_progress", label: "В работе" },
-  { status: "closed", label: "Закрытые" },
-];
-
-export default async function AdminLeadsPage({
-  searchParams,
-}: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
-}) {
+export default async function AdminBoardPage() {
   const { supabase, email } = await requireAdmin();
-  const filter = parseStatusFilter((await searchParams).status);
-
-  let query = supabase
+  const { data, error } = await supabase
     .from("leads")
-    .select("id, created_at, name, phone, comment, status")
+    .select("id, created_at, name, phone, source, stage")
     .order("created_at", { ascending: false })
-    .limit(200);
-  if (filter) query = query.eq("status", filter);
+    .limit(500);
 
-  const countFor = (status: LeadStatus | null) => {
-    const q = supabase.from("leads").select("id", { count: "exact", head: true });
-    return status ? q.eq("status", status) : q;
-  };
-
-  const [list, ...counts] = await Promise.all([query, ...TABS.map((tab) => countFor(tab.status))]);
-  const leads = (list.data ?? []) as LeadRow[];
-  const countByTab = counts.map((c) => c.count ?? 0);
+  const leads: BoardLead[] = ((data ?? []) as Row[]).map((r) => ({
+    id: r.id,
+    name: r.name,
+    phone: r.phone,
+    source: r.source,
+    stage: r.stage,
+    createdLabel: formatLeadTime(r.created_at),
+  }));
 
   return (
     <>
       <AdminHeader email={email} />
-      <main className="mx-auto max-w-4xl px-4 py-6 sm:px-6">
-        <h1 className="font-display text-2xl font-bold text-ink">Заявки</h1>
-
-        <nav aria-label="Фильтр по статусу" className="mt-4 flex flex-wrap gap-2">
-          {TABS.map((tab, i) => {
-            const active = tab.status === filter;
-            return (
-              <Link
-                key={tab.label}
-                href={tab.status ? `/admin?status=${tab.status}` : "/admin"}
-                aria-current={active ? "page" : undefined}
-                className={`rounded-full px-4 py-1.5 text-sm font-medium ${
-                  active ? "bg-ink text-white" : "bg-white text-ink ring-1 ring-line hover:ring-ink/40"
-                }`}
-              >
-                {tab.label} <span className={active ? "text-white/70" : "text-muted"}>{countByTab[i]}</span>
-              </Link>
-            );
-          })}
-        </nav>
-
-        {list.error ? (
-          <p role="alert" className="mt-6 rounded-md bg-signal/10 px-4 py-3 text-signal">
-            Не удалось загрузить заявки. Обновите страницу.
-          </p>
-        ) : leads.length === 0 ? (
-          <p className="mt-6 rounded-md bg-white px-4 py-6 text-muted ring-1 ring-line">
-            {filter ? "Заявок с таким статусом нет." : "Заявок пока нет. Новые появятся здесь и придут в Telegram."}
+      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
+        <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h1 className="font-display text-2xl font-bold text-ink">Воронка</h1>
+            <p className="mt-1 text-sm text-muted">Перетащите карточку в другую колонку или выберите этап в карточке. Новые сверху.</p>
+          </div>
+          <div className="flex gap-2">
+            <Link href="/admin/leads/new" className="rounded-md bg-frame px-4 py-2 text-sm font-semibold text-white hover:bg-frame-dark">
+              + Добавить клиента
+            </Link>
+            <Link href="/admin/cards" className="rounded-md bg-white px-4 py-2 text-sm font-semibold text-ink ring-1 ring-line hover:ring-ink/40">
+              Распознать визитку
+            </Link>
+          </div>
+        </div>
+        {error ? (
+          <p role="alert" className="rounded-md bg-signal/10 px-4 py-3 text-signal">
+            Не удалось загрузить клиентов. Обновите страницу.
           </p>
         ) : (
-          <ul className="mt-6 divide-y divide-line overflow-hidden rounded-lg bg-white ring-1 ring-line">
-            {leads.map((lead) => (
-              <li key={lead.id}>
-                <Link
-                  href={`/admin/leads/${lead.id}`}
-                  className="grid gap-1 px-4 py-3 hover:bg-paper sm:grid-cols-[9.5rem_1fr_auto] sm:items-baseline sm:gap-4"
-                >
-                  <span className="text-sm tabular-nums text-muted">{formatLeadTime(lead.created_at)}</span>
-                  <span className="min-w-0">
-                    <span className="font-semibold text-ink">{lead.name}</span>{" "}
-                    <span className="tabular-nums text-muted">{lead.phone}</span>
-                    <span className="mt-0.5 block truncate text-sm text-ink/80">{lead.comment}</span>
-                  </span>
-                  <span>
-                    <StatusBadge status={lead.status} />
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-        {leads.length === 200 && (
-          <p className="mt-3 text-sm text-muted">Показаны последние 200 заявок.</p>
+          <Board initial={leads} />
         )}
       </main>
     </>
