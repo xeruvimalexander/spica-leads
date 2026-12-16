@@ -50,7 +50,7 @@ function fail(what: string): CardResult {
 export async function extractCard(
   bytes: Uint8Array,
   kind: FileKind,
-  opts: Opts = { apiKey: process.env.GEMINI_API_KEY ?? "", model: process.env.GEMINI_OCR_MODEL || "gemini-2.5-flash" },
+  opts: Opts = { apiKey: process.env.GEMINI_API_KEY ?? "", model: process.env.GEMINI_OCR_MODEL || "gemini-3.5-flash-lite" },
 ): Promise<CardResult> {
   if (!opts.apiKey || !MODEL_RE.test(opts.model)) return fail("не настроен ключ или модель");
   const doFetch = opts.fetch ?? fetch;
