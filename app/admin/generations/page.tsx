@@ -32,7 +32,7 @@ export default async function GenerationsPage() {
       <AdminHeader email={email} />
       <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
         <h1 className="font-display text-2xl font-bold text-ink">Покраски из Mini App</h1>
-        <p className="mt-1 text-sm text-muted">Последние 60 генераций. Лимит — 5 в день на пользователя Telegram, 60 в день на всех.</p>
+        <p className="mt-1 text-sm text-muted">Последние 60 генераций. Лимит — 5 в день на пользователя Telegram, 20 в день на всех (бесплатная квота Cloudflare).</p>
         {error && (
           <p role="alert" className="mt-4 rounded-md bg-signal/10 px-4 py-3 text-signal">
             Не удалось загрузить историю.

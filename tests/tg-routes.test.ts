@@ -35,7 +35,9 @@ import { verifyRequest } from "@/lib/telegram-webapp";
 import { paintBike } from "@/lib/paint";
 
 const TG_USER = { id: 777001, firstName: "Денис" };
-const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4]);
+// JPEG с SOF0: h=384, w=512 (и вариант 1024x768 — больше лимита 512)
+const sof = (h: number, w: number) => new Uint8Array([0xff, 0xd8, 0xff, 0xc0, 0x00, 0x11, 0x08, h >> 8, h & 255, w >> 8, w & 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+const jpeg = sof(384, 512);
 
 function leadReq(body: unknown) {
   return new Request("https://spica.example/api/tg/lead", {
@@ -44,16 +46,18 @@ function leadReq(body: unknown) {
     body: JSON.stringify(body),
   });
 }
-function paintReq(color: string, file: Uint8Array = jpeg) {
+function paintReq(color: string, file: Uint8Array = jpeg, orientation = "landscape") {
   const fd = new FormData();
   fd.set("color", color);
+  fd.set("orientation", orientation);
   fd.set("photo", new File([file.buffer as ArrayBuffer], "a.jpg", { type: "image/jpeg" }));
   return new Request("https://spica.example/api/tg/paint", { method: "POST", headers: { "x-telegram-init-data": "signed" }, body: fd });
 }
 
 beforeEach(() => {
   vi.mocked(verifyRequest).mockReturnValue({ ok: true, user: TG_USER, authDate: 1 });
-  process.env.GEMINI_API_KEY = "test-key";
+  process.env.CF_ACCOUNT_ID = "0123456789abcdef0123456789abcdef";
+  process.env.CF_AI_TOKEN = "cf-test";
 });
 afterEach(() => vi.clearAllMocks());
 
@@ -101,6 +105,8 @@ describe("POST /api/tg/paint", () => {
   it("цвет вне списка или не картинка — 400 без резерва лимита", async () => {
     expect((await paintPOST(paintReq("pink"))).status).toBe(400);
     expect((await paintPOST(paintReq("red", new TextEncoder().encode("<svg></svg>")))).status).toBe(400);
+    expect((await paintPOST(paintReq("red", sof(768, 1024)))).status).toBe(400);
+    expect((await paintPOST(paintReq("red", jpeg, "huge"))).status).toBe(400);
     expect(rpc).not.toHaveBeenCalled();
   });
 
@@ -119,7 +125,7 @@ describe("POST /api/tg/paint", () => {
     const res = await paintPOST(paintReq("blue"));
     expect(res.status).toBe(200);
     expect(await res.json()).toMatchObject({ url: "https://x.supabase.co/signed", used: 2, limit: 5 });
-    expect(rpc).toHaveBeenCalledWith("reserve_generation", { p_tg: 777001, p_color: "blue", p_user_limit: 5, p_global_limit: 60 });
+    expect(rpc).toHaveBeenCalledWith("reserve_generation", { p_tg: 777001, p_color: "blue", p_user_limit: 5, p_global_limit: 20 });
     expect(upload).toHaveBeenCalledWith(`${ID}/source.jpg`, expect.anything(), expect.objectContaining({ contentType: "image/jpeg" }));
     expect(upload).toHaveBeenCalledWith(`${ID}/result.png`, expect.anything(), expect.objectContaining({ contentType: "image/png" }));
     expect(update).toHaveBeenLastCalledWith({ status: "done", source_path: `${ID}/source.jpg`, result_path: `${ID}/result.png` });

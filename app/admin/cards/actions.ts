@@ -12,12 +12,25 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
 const MAX_BYTES = 3.5 * 1024 * 1024;
 
+// Не больше 6 распознаваний в минуту на админа (бесплатный уровень Gemini ограничен по частоте).
+// Память экземпляра функции — грубая защита от случайных повторов, не от злоумышленника (админка и так за входом).
+const recent = new Map<string, number[]>();
+function tooFrequent(userId: string): boolean {
+  const now = Date.now();
+  const list = (recent.get(userId) ?? []).filter((t) => now - t < 60_000);
+  if (list.length >= 6) return true;
+  list.push(now);
+  recent.set(userId, list);
+  return false;
+}
+
 export type RecognizeState =
   | { step: "upload"; message?: string }
   | { step: "review"; cardPath: string; previewUrl: string | null; isPdf: boolean; fields: CardFields };
 
 export async function recognizeCard(_prev: RecognizeState, formData: FormData): Promise<RecognizeState> {
-  await requireAdmin();
+  const { userId } = await requireAdmin();
+  if (tooFrequent(userId)) return { step: "upload", message: "Слишком часто. Подождите минуту и попробуйте снова." };
   const file = formData.get("file");
   if (!(file instanceof File) || file.size === 0) return { step: "upload", message: "Выберите фото или PDF визитки." };
   if (file.size > MAX_BYTES) return { step: "upload", message: "Файл больше 3,5 МБ. Сожмите фото или загрузите другой файл." };

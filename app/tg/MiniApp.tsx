@@ -2,7 +2,7 @@
 
 import Script from "next/script";
 import { useCallback, useEffect, useState } from "react";
-import { shrinkImage } from "@/lib/client-image";
+import { photoOrientation, shrinkImage } from "@/lib/client-image";
 import { PAINT_COLORS, type PaintColor } from "@/lib/paint-colors";
 import { SERVICES, type ServiceId } from "@/lib/services";
 
@@ -266,9 +266,11 @@ function Paint({ initData }: { initData: string }) {
     if (!file) return;
     setBusy(true);
     setMessage(null);
-    const small = await shrinkImage(file, 1024, 0.85);
+    // FLUX.2 klein принимает фото меньше 512×512 — ужимаем в браузере.
+    const small = await shrinkImage(file, 511, 0.9);
     const fd = new FormData();
     fd.set("color", color);
+    fd.set("orientation", await photoOrientation(small));
     fd.set("photo", small);
     const res = await fetch("/api/tg/paint", { method: "POST", headers: { "X-Telegram-Init-Data": initData }, body: fd }).catch(() => null);
     const body = (await res?.json().catch(() => null)) as { message?: string } | null;

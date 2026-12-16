@@ -15,3 +15,15 @@ export async function shrinkImage(file: File, maxSide: number, quality = 0.88): 
     return file;
   }
 }
+
+/** Ориентация фото для покраски: landscape / portrait / square (сервер сам подставит размеры). */
+export async function photoOrientation(file: File): Promise<"landscape" | "portrait" | "square"> {
+  try {
+    const bmp = await createImageBitmap(file);
+    const r = bmp.width / bmp.height;
+    bmp.close();
+    return r > 1.15 ? "landscape" : r < 0.87 ? "portrait" : "square";
+  } catch {
+    return "square";
+  }
+}

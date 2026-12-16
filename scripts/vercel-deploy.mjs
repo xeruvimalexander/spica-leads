@@ -16,11 +16,14 @@ const ENV_KEYS = [
   "TELEGRAM_BOT_TOKEN",
   "TELEGRAM_CHAT_ID",
   "RATE_LIMIT_SALT",
-  "ANTHROPIC_API_KEY",
   "GEMINI_API_KEY",
-  "GEMINI_IMAGE_MODEL",
-  "CLAUDE_OCR_MODEL",
+  "GEMINI_OCR_MODEL",
+  "CF_ACCOUNT_ID",
+  "CF_AI_TOKEN",
+  "CF_IMAGE_MODEL",
 ];
+// Больше не используются — удаляются из проекта Vercel, если остались с прошлых деплоев.
+const OBSOLETE_KEYS = ["ANTHROPIC_API_KEY", "GEMINI_IMAGE_MODEL", "CLAUDE_OCR_MODEL"];
 const ALLOW_DIRS = ["app", "components", "lib", "public"];
 const ALLOW_FILES = ["proxy.ts", "package.json", "package-lock.json", "next.config.ts", "tsconfig.json", "vercel.json"];
 const FORBIDDEN = [/\.local$/, /(^|\/)\.env/, /(^|\/)\.secrets/, /(^|\/)\.admin/, /^scripts\//, /^supabase\//, /^docs\//];
@@ -61,7 +64,17 @@ try {
 // Ключи ИИ-провайдеров лежат в файле секретов вне проекта (передаётся через --env-file), остальное — в .env.local.
 const local = readEnvFile(".env.local");
 const env = Object.fromEntries(ENV_KEYS.map((k) => [k, local[k] || process.env[k] || ""]));
-const OPTIONAL = new Set(["TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID", "ANTHROPIC_API_KEY", "GEMINI_API_KEY", "GEMINI_IMAGE_MODEL", "CLAUDE_OCR_MODEL"]);
+// Ключи ИИ можно добавить позже: без них соответствующий блок честно пишет «временно недоступно».
+const OPTIONAL = new Set(["TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID", "GEMINI_API_KEY", "GEMINI_OCR_MODEL", "CF_ACCOUNT_ID", "CF_AI_TOKEN", "CF_IMAGE_MODEL"]);
+if (Boolean(env.CF_ACCOUNT_ID) !== Boolean(env.CF_AI_TOKEN)) need("CF_ACCOUNT_ID и CF_AI_TOKEN (нужны оба)", "");
+if (env.CF_ACCOUNT_ID && !/^[0-9a-f]{32}$/.test(env.CF_ACCOUNT_ID)) need("CF_ACCOUNT_ID (32 hex-символа)", "");
+const existingEnv = await api("GET", `/v9/projects/${project.id}/env`);
+for (const e of existingEnv.envs ?? []) {
+  if (OBSOLETE_KEYS.includes(e.key)) {
+    await api("DELETE", `/v9/projects/${project.id}/env/${e.id}`);
+    console.log(`удалена устаревшая переменная ${e.key}`);
+  }
+}
 for (const key of ENV_KEYS) if (!OPTIONAL.has(key)) need(`${key} в .env.local`, env[key]);
 for (const key of ENV_KEYS.filter((k) => env[k])) {
   await api("POST", `/v10/projects/${project.id}/env?upsert=true`, {

@@ -13,7 +13,11 @@ export default async function CardsPage() {
           ← К воронке
         </Link>
         <h1 className="mt-4 font-display text-2xl font-bold text-ink">Визитка → клиент</h1>
-        <p className="mt-1 text-sm text-muted">Claude прочитает визитку и заполнит поля. Вы проверите и сохраните — клиент появится в воронке с источником «Визитка».</p>
+        <p className="mt-1 text-sm text-muted">Нейросеть Gemini прочитает визитку и заполнит поля. Вы проверите и сохраните — клиент появится в воронке с источником «Визитка».</p>
+        <p className="mt-3 rounded-md bg-amber/15 px-3 py-2 text-sm text-ink">
+          Учебный проект: распознавание идёт через бесплатный уровень Google Gemini — Google может использовать загруженные файлы для улучшения моделей.
+          Загружайте только тестовые или свои визитки, не чужие.
+        </p>
         <CardFlow />
       </main>
     </>

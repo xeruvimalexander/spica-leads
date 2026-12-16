@@ -13,4 +13,4 @@ export function tgAuth(request: Request, maxAgeSec: number): { user: TgUser } | 
 }
 
 export const PAINT_USER_LIMIT = 5;
-export const PAINT_GLOBAL_LIMIT = 60;
+export const PAINT_GLOBAL_LIMIT = 20; // держимся внутри бесплатной квоты Cloudflare Workers AI

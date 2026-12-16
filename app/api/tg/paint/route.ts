@@ -1,18 +1,19 @@
-import { detectFileKind } from "@/lib/files";
-import { isPaintColor, paintBike } from "@/lib/paint";
+import { detectFileKind, imageSize } from "@/lib/files";
+import { isOrientation, isPaintColor, paintBike } from "@/lib/paint";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { json, PAINT_GLOBAL_LIMIT, PAINT_USER_LIMIT, tgAuth } from "@/lib/tg-api";
 
 export const maxDuration = 60;
 
-const MAX_FILE = 3 * 1024 * 1024;
+const MAX_FILE = 1024 * 1024; // браузер ужимает фото до ≤ 511 px, это ~100 КБ
+const MAX_SIDE = 512;
 
 export async function POST(request: Request): Promise<Response> {
   const auth = tgAuth(request, 3600);
   if ("response" in auth) return auth.response;
 
   const declared = Number(request.headers.get("content-length") ?? "0");
-  if (declared > MAX_FILE + 64 * 1024) return json({ error: "payload_too_large", message: "Фото больше 3 МБ." }, 413);
+  if (declared > MAX_FILE + 64 * 1024) return json({ error: "payload_too_large", message: "Фото больше 1 МБ." }, 413);
 
   let form: FormData;
   try {
@@ -22,9 +23,11 @@ export async function POST(request: Request): Promise<Response> {
   }
   const color = form.get("color");
   if (!isPaintColor(color)) return json({ error: "bad_color", message: "Выберите цвет из списка." }, 400);
+  const orientation = form.get("orientation");
+  if (!isOrientation(orientation)) return json({ error: "bad_orientation" }, 400);
   const photo = form.get("photo");
   if (!(photo instanceof File) || photo.size === 0 || photo.size > MAX_FILE) {
-    return json({ error: "bad_photo", message: "Нужно фото до 3 МБ." }, 400);
+    return json({ error: "bad_photo", message: "Нужно фото до 1 МБ." }, 400);
   }
   const bytes = new Uint8Array(await photo.arrayBuffer());
   const kind = detectFileKind(bytes);
@@ -32,8 +35,14 @@ export async function POST(request: Request): Promise<Response> {
     return json({ error: "bad_photo", message: "Нужно фото в формате JPG, PNG или WEBP." }, 400);
   }
 
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) return json({ error: "unavailable", message: "Покраска временно недоступна." }, 503);
+  const size = imageSize(bytes);
+  if (!size || size.width > MAX_SIDE || size.height > MAX_SIDE) {
+    return json({ error: "bad_photo", message: "Фото должно быть не больше 512 px — обновите приложение." }, 400);
+  }
+
+  const accountId = process.env.CF_ACCOUNT_ID ?? "";
+  const token = process.env.CF_AI_TOKEN ?? "";
+  if (!accountId || !token) return json({ error: "unavailable", message: "Покраска временно недоступна." }, 503);
 
   const db = createSupabaseAdminClient();
   const { data: reserve, error: reserveErr } = await db.rpc("reserve_generation", {
@@ -66,9 +75,10 @@ export async function POST(request: Request): Promise<Response> {
     return json({ error: "server_error", message: "Не удалось сохранить фото." }, 500);
   }
 
-  const painted = await paintBike(bytes, kind.mime as "image/jpeg" | "image/png" | "image/webp", color, {
-    apiKey,
-    model: process.env.GEMINI_IMAGE_MODEL || "gemini-2.5-flash-image",
+  const painted = await paintBike(bytes, kind.mime as "image/jpeg" | "image/png" | "image/webp", color, orientation, {
+    accountId,
+    token,
+    model: process.env.CF_IMAGE_MODEL || "@cf/black-forest-labs/flux-2-klein-4b",
   });
   if (!painted.ok) {
     await markFailed();
