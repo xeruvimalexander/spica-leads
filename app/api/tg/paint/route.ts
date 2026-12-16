@@ -59,7 +59,7 @@ export async function POST(request: Request): Promise<Response> {
   if (!r.ok || !r.id) {
     const message =
       r.reason === "user_limit"
-        ? `Лимит: ${PAINT_USER_LIMIT} покрасок в день. Завтра снова можно`
+        ? `Лимит: ${PAINT_USER_LIMIT} покрасок в день. Новые покраски будут доступны завтра.`
         : "Сегодня мастерская уже много красила — попробуйте завтра.";
     return json({ error: "rate_limited", message, used: r.used ?? PAINT_USER_LIMIT, limit: PAINT_USER_LIMIT }, 429);
   }

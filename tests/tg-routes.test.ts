@@ -114,7 +114,7 @@ describe("POST /api/tg/paint", () => {
     rpc.mockResolvedValue({ data: { ok: false, reason: "user_limit", used: 5 }, error: null });
     const res = await paintPOST(paintReq("red"));
     expect(res.status).toBe(429);
-    expect((await res.json()).message).toBe("Лимит: 5 покрасок в день. Завтра снова можно");
+    expect((await res.json()).message).toBe("Лимит: 5 покрасок в день. Новые покраски будут доступны завтра.");
     expect(paintBike).not.toHaveBeenCalled();
   });
 

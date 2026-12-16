@@ -326,6 +326,13 @@ function Paint({ initData }: { initData: string }) {
         </div>
       </fieldset>
 
+      {left === 0 && !message && (
+        <p role="status" className="mt-4 rounded-md bg-amber/15 px-3 py-2 text-sm font-medium text-ink">
+          Вы сделали {usage!.limit} покрасок сегодня — это дневной лимит. Новые покраски будут доступны завтра, а готовые
+          результаты ниже.
+        </p>
+      )}
+
       {message && (
         <p role="alert" className={`mt-4 rounded-md px-3 py-2 text-sm font-medium ${message.tone === "info" ? "bg-amber/15 text-ink" : "bg-signal/10 text-signal"}`}>
           {message.text}
